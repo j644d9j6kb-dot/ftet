@@ -7,7 +7,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 
@@ -67,7 +67,7 @@ public class EventTracker implements ClientModInitializer {
         }
     }
 
-    static void render(GuiGraphics g) {
+    static void render(GuiGraphicsExtractor g) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || MARKS.isEmpty()) return;
 
@@ -107,8 +107,8 @@ public class EventTracker implements ClientModInitializer {
             int tw = mc.font.width(label);
             int x = (int) sx - tw / 2;
             int y = (int) sy;
-            g.drawString(mc.font, "◆", (int) sx - 3, y - 10, mk.color, true);
-            g.drawString(mc.font, label, Math.max(2, Math.min(w - tw - 2, x)), y, mk.color, true);
+            g.text(mc.font, "◆", (int) sx - 3, y - 10, mk.color, true);
+            g.text(mc.font, label, Math.max(2, Math.min(w - tw - 2, x)), y, mk.color, true);
         }
     }
 
