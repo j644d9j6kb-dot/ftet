@@ -35,7 +35,7 @@ jobs:
           exit 0
       - name: Publish log
         run: |
-          mkdir /tmp/out && cp build.log build.status diag.txt /tmp/out/
+          mkdir /tmp/out && cp build.log build.status diag.txt /tmp/out/; cp build/libs/funtime-event-tracker-*.jar /tmp/out/ || true; rm -f /tmp/out/*-sources.jar
           cd /tmp/out && git init -q -b logs && git config user.email a@b.c && git config user.name bot
           git add -A && git commit -qm log
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" logs
