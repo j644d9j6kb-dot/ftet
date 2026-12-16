@@ -30,6 +30,8 @@ jobs:
           mkdir -p /tmp/he && cd /tmp/he && unzip -qo $HE 'net/fabricmc/fabric/api/client/rendering/v1/hud/*' && javap -cp . net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement >> $GITHUB_WORKSPACE/diag.txt
           cd $GITHUB_WORKSPACE
           for J in $MC; do javap -cp $J net.minecraft.client.gui.Font 2>/dev/null | grep -E "draw|width" >> diag.txt; done
+          J=$(echo "$MC" | head -1)
+          javap -cp $J net.minecraft.client.gui.GuiGraphicsExtractor | grep -i -E "string|text" >> diag.txt
           exit 0
       - name: Publish log
         run: |
