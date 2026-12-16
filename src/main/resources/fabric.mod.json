@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "ftet",
+  "version": "${version}",
+  "name": "Funtime Event Tracker",
+  "description": "Ставить мітки івентів (містик, метеорит...), які з'явились у чаті.",
+  "environment": "client",
+  "entrypoints": { "client": ["ua.ftet.EventTracker"] },
+  "depends": { "fabricloader": ">=0.19.0", "minecraft": "~26.3", "fabric-api": "*", "java": ">=25" }
+}
