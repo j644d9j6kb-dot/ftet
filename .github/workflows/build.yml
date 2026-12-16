@@ -17,9 +17,23 @@ jobs:
           gradle build --stacktrace > build.log 2>&1
           echo $? > build.status
           exit 0
+      - name: Diagnostics
+        run: |
+          set +e
+          MC=$(find ~/.gradle ~/work -name "minecraft*26.3*.jar" -o -name "*minecraft-merged*.jar" -o -name "client*26.3*.jar" 2>/dev/null | head -5)
+          echo "$MC" > diag.txt
+          for J in $MC; do unzip -l $J | grep -E "net/minecraft/client/gui/(Gui|Font)[A-Za-z]*\.class" >> diag.txt; done
+          FA=$(find ~/.gradle -name "fabric-api-base*.jar" -o -name "fabric-rendering-v1*.jar" -o -name "fabric-message-api*.jar" 2>/dev/null)
+          echo "$FA" >> diag.txt
+          for J in $FA; do unzip -l $J | grep -i -E "hud|ReceiveMessage" >> diag.txt; done
+          HE=$(find ~/.gradle -name "fabric-rendering-v1*.jar" | head -1)
+          mkdir -p /tmp/he && cd /tmp/he && unzip -qo $HE 'net/fabricmc/fabric/api/client/rendering/v1/hud/*' && javap -cp . net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement >> $GITHUB_WORKSPACE/diag.txt
+          cd $GITHUB_WORKSPACE
+          for J in $MC; do javap -cp $J net.minecraft.client.gui.Font 2>/dev/null | grep -E "draw|width" >> diag.txt; done
+          exit 0
       - name: Publish log
         run: |
-          mkdir /tmp/out && cp build.log build.status /tmp/out/
+          mkdir /tmp/out && cp build.log build.status diag.txt /tmp/out/
           cd /tmp/out && git init -q -b logs && git config user.email a@b.c && git config user.name bot
           git add -A && git commit -qm log
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" logs
