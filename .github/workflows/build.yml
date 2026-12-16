@@ -12,7 +12,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 9.6.0 }
       - name: Build
-        run: gradle build --stacktrace > build.log 2>&1; echo $? > build.status; true
+        run: |
+          set +e
+          gradle build --stacktrace > build.log 2>&1
+          echo $? > build.status
+          exit 0
       - name: Publish log
         run: |
           mkdir /tmp/out && cp build.log build.status /tmp/out/
