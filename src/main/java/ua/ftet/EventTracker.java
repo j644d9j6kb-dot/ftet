@@ -67,6 +67,17 @@ public class EventTracker implements ClientModInitializer {
         }
     }
 
+    static final int BG = 0xB0101014, BORDER = 0x40FFFFFF, TXT = 0xFFFFFFFF, DIM = 0xFF9A9AA6;
+
+    static void panel(GuiGraphicsExtractor g, int x1, int y1, int x2, int y2) {
+        g.fill(x1 + 1, y1, x2 - 1, y2, BG);
+        g.fill(x1, y1 + 1, x2, y2 - 1, BG);
+        g.fill(x1 + 1, y1, x2 - 1, y1 + 1, BORDER);
+        g.fill(x1 + 1, y2 - 1, x2 - 1, y2, BORDER);
+        g.fill(x1, y1 + 1, x1 + 1, y2 - 1, BORDER);
+        g.fill(x2 - 1, y1 + 1, x2, y2 - 1, BORDER);
+    }
+
     static void render(GuiGraphicsExtractor g) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || MARKS.isEmpty()) return;
@@ -84,31 +95,54 @@ public class EventTracker implements ClientModInitializer {
         Vec3 u = r.cross(f);
 
         long now = System.currentTimeMillis();
+        List<Mark> alive = new ArrayList<>();
+        Map<Mark, Double> dists = new HashMap<>();
+
         for (Mark mk : MARKS) {
             if (now > mk.expires) { MARKS.remove(mk); continue; }
             Vec3 d = new Vec3(mk.x + 0.5, mk.y, mk.z + 0.5).subtract(eye);
             double dist = d.length();
             if (dist < hideDistance) { MARKS.remove(mk); continue; }
+            alive.add(mk);
+            dists.put(mk, dist);
 
             double cx = d.dot(r), cy = d.dot(u), cz = d.dot(f);
             double sx, sy;
             if (cz > 0.01) {
                 sx = w / 2.0 + cx / cz * scale;
                 sy = h / 2.0 - cy / cz * scale;
-            } else { // позаду — притиснути до краю у бік повороту
+            } else {
                 sx = w / 2.0 + (cx >= 0 ? 1 : -1) * w;
                 sy = h / 2.0 - cy * 50;
             }
-            int m = 14;
-            sx = Math.max(m, Math.min(w - m, sx));
-            sy = Math.max(m, Math.min(h - m, sy));
 
-            String label = mk.name + " " + (int) dist + "м";
+            String label = mk.name + "  " + (int) dist + "м";
             int tw = mc.font.width(label);
-            int x = (int) sx - tw / 2;
-            int y = (int) sy;
-            g.text(mc.font, "◆", (int) sx - 3, y - 10, mk.color, true);
-            g.text(mc.font, label, Math.max(2, Math.min(w - tw - 2, x)), y, mk.color, true);
+            int bw = tw + 16, bh = 15;
+            int bx = (int) Math.max(2, Math.min(w - bw - 2, sx - bw / 2.0));
+            int by = (int) Math.max(2, Math.min(h - bh - 2, sy - bh / 2.0));
+
+            panel(g, bx, by, bx + bw, by + bh);
+            g.fill(bx + 5, by + 5, bx + 9, by + 9, mk.color);
+            g.text(mc.font, label, bx + 12, by + 3, TXT, false);
+            double left = Math.max(0, Math.min(1, (mk.expires - now) / (double) ttlMs));
+            g.fill(bx + 2, by + bh - 2, bx + 2 + (int) ((bw - 4) * left), by + bh - 1, mk.color);
+        }
+
+        if (alive.isEmpty()) return;
+        alive.sort(Comparator.comparingDouble(dists::get));
+        int px = 6, py = 36, pw = 118;
+        int ph = 16 + alive.size() * 11 + 2;
+        panel(g, px, py, px + pw, py + ph);
+        g.text(mc.font, "Events", px + 6, py + 4, TXT, false);
+        g.fill(px + 3, py + 14, px + pw - 3, py + 15, BORDER);
+        int ry = py + 18;
+        for (Mark mk : alive) {
+            String dist = (int) (double) dists.get(mk) + "м";
+            g.fill(px + 6, ry + 2, px + 9, ry + 5, mk.color);
+            g.text(mc.font, mk.name, px + 13, ry, TXT, false);
+            g.text(mc.font, dist, px + pw - 6 - mc.font.width(dist), ry, DIM, false);
+            ry += 11;
         }
     }
 
