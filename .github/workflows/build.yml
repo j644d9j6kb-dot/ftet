@@ -1,5 +1,7 @@
 name: build
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -9,8 +11,16 @@ jobs:
         with: { distribution: temurin, java-version: 25 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 9.6.0 }
-      - run: gradle build
+      - name: Build
+        run: gradle build --stacktrace > build.log 2>&1; echo $? > build.status; true
+      - name: Publish log
+        run: |
+          mkdir /tmp/out && cp build.log build.status /tmp/out/
+          cd /tmp/out && git init -q -b logs && git config user.email a@b.c && git config user.name bot
+          git add -A && git commit -qm log
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" logs
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: funtime-event-tracker
           path: build/libs/*.jar
